@@ -1,0 +1,14 @@
+.DS_Store
+deliverables/*
+!deliverables/README.md
+ops/audit/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+examples/**/*.db
+examples/**/*.sqlite3
+
+# Ajustes locales por usuario de Claude Code (no se versionan)
+.claude/settings.local.json
