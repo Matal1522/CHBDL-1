@@ -23,8 +23,12 @@ FIN_PEDIDO = ["eso es todo", "es todo", "nada mas", "seria todo", "eso seria", "
               "eso nomas", "nada", "listo", "ya"]
 VER_MENU = ["menu", "carta", "que tienen", "que tienes", "que venden", "que hay", "opciones", "que me recomiendas"]
 TOTAL = ["cuanto", "total", "resumen", "que llevo", "que tengo", "como va"]
-QUITAR = ["quita", "quitar", "quitale", "quitame", "elimina", "eliminar", "borra", "borrar", "saca", "sacar", "ya no quiero", "mejor no"]
-CANCELAR = ["cancela", "cancelar", "cancelalo", "olvidalo", "no quiero nada"]
+QUITAR = ["quita", "quitar", "quitale", "quitame", "elimina", "eliminar", "borra", "borrar", "saca", "sacar", "ya no quiero", "mejor no", "no quiero", "no me pongas",
+          "no me traigas", "sin la", "sin el", "sin las", "sin los"]
+CANCELAR = ["cancela", "cancelar", "cancelalo", "olvidalo"]
+CAMBIO = ["cambialo por", "cambiala por", "cambia", "en vez", "en lugar"]
+PREGUNTA = ["cuanto cuesta", "cuanto vale", "cuanto sale", "cuanto es", "precio", "tienen", "tienes", "hay", "venden"]
+PEDIR = ["quiero", "quisiera", "dame", "deme", "ponme", "me da", "me das", "agrega", "agregame", "anade", "trae", "traeme", "manda", "pido", "pedir"]
 HUMANO = ["persona", "humano", "encargado", "operador", "asesor", "gerente", "alguien real"]
 RECOGER = ["recoger", "recojo", "paso", "pasar", "llevar", "retiro", "retirar", "local", "voy por", "busco"]
 DOMICILIO = ["domicilio", "envio", "enviar", "envien", "manden", "mandar", "delivery", "a mi casa", "a casa", "traigan", "entrega"]
@@ -59,6 +63,8 @@ class Conversacion:
     direccion: str = ""
     aclarar: Optional[dict] = None  # {"cantidad": n, "opciones": [item_id, ...]}
     sin_entender: int = 0
+    ofrecido: Optional[list[str]] = None  # platos por los que preguntó el precio
+    ultimo: Optional[str] = None  # último plato anotado
     transcripcion: list[tuple[str, str]] = field(default_factory=list)
 
     # ---- API pública -------------------------------------------------------
@@ -84,11 +90,12 @@ class Conversacion:
     def _responder(self, t: str, original: str) -> Respuesta:
         if not t:
             return Respuesta("Perdona, no te escuché. ¿Me lo repites?")
-        if _contiene(t, HUMANO):
+        # En nombre y dirección cualquier palabra puede ser parte del dato ("Pedro Persona").
+        if self.estado not in ("nombre", "direccion") and _contiene(t, HUMANO):
             self.estado = "terminada"
             return Respuesta("Claro, te comunico con una persona del restaurante. Un momento, por favor.", terminada=True)
         menciona_plato = any(h[2] == "item" for h in self.menu.buscar(raiz(t)))
-        if _contiene(t, CANCELAR) and not menciona_plato:
+        if _contiene(t, CANCELAR) and not menciona_plato and not _contiene(t, FIN_PEDIDO):
             self.estado = "terminada"
             return Respuesta("Listo, cancelé el pedido. Gracias por llamar, que tengas buen día.", terminada=True)
         manejador = getattr(self, f"_estado_{self.estado}")
@@ -98,22 +105,36 @@ class Conversacion:
         palabras = t.split()
         tokens = raiz(t)
         hallados = self.menu.buscar(tokens)
+        items = [h for h in hallados if h[2] == "item"]
+
+        # Respuesta a "¿te lo anoto?" tras una pregunta de precio.
+        if self.ofrecido and not hallados and palabras and palabras[0] in SI:
+            ofrecido, self.ofrecido = self.ofrecido, None
+            return self._agregar([(i, 1) for i in ofrecido])
+        self.ofrecido = None
 
         if self.aclarar and not hallados and set(palabras) & NO:
             self.aclarar = None
             return Respuesta("De acuerdo. ¿Qué más te gustaría?")
         if self.aclarar:
-            elegido = [h for h in hallados if h[2] == "item" and h[3] in self.aclarar["opciones"]]
+            elegido = [h for h in items if h[3] in self.aclarar["opciones"]]
             if elegido:
-                cant = self._cantidad(palabras, elegido[0][0]) or self.aclarar["cantidad"]
+                cant_defecto = self.aclarar["cantidad"]
                 self.aclarar = None
-                return self._agregar([(elegido[0][3], cant)])
+                pedidos = [(h[3], self._cantidad(palabras, h[0]) or (cant_defecto if h is elegido[0] else 1))
+                           for h in items]
+                return self._agregar(pedidos)
             if not hallados:
                 return Respuesta("¿Cuál de estas prefieres? " + self._lista(self.aclarar["opciones"]))
             self.aclarar = None
 
-        if (_contiene(t, QUITAR) or _contiene(t, CANCELAR)) and hallados:
-            return self._quitar(palabras, hallados)
+        if items and _contiene(t, PREGUNTA) and not _contiene(t, PEDIR) \
+                and not any(self._cantidad(palabras, h[0]) for h in items):
+            return self._informar([h[3] for h in items])
+
+        if items and (_contiene(t, QUITAR) or _contiene(t, CANCELAR) or _contiene(t, CAMBIO)
+                      or (palabras[0] in NO and self.lineas and "mejor" in palabras)):
+            return self._cambiar(palabras, items)
 
         pedidos, categorias = [], []
         for ini, _fin, tipo, destino in hallados:
@@ -141,6 +162,9 @@ class Conversacion:
         if _contiene(t, FIN_PEDIDO) or (set(palabras) & NO and self.lineas):
             if not self.lineas:
                 return Respuesta("Aún no tienes nada en el pedido. ¿Qué te gustaría pedir?")
+            if self.nombre and self.modalidad:  # ya había datos: volvió a cambiar desde la confirmación
+                self.estado = "confirmar"
+                return Respuesta(self._confirmacion())
             self.estado = "nombre"
             return Respuesta(f"Perfecto. Llevas {self._resumen()}. ¿A nombre de quién dejo el pedido?")
         return self._no_entendi()
@@ -173,17 +197,26 @@ class Conversacion:
         return Respuesta(self._confirmacion())
 
     def _estado_confirmar(self, t: str, original: str) -> Respuesta:
-        palabras = set(t.split())
-        if palabras & NO:
+        palabras = t.split()
+        quiere_cambiar = (any(h[2] == "item" for h in self.menu.buscar(raiz(t))) or _contiene(t, QUITAR)
+                          or _contiene(t, CAMBIO) or _contiene(t, ["pero", "agrega", "agregale", "anade", "cambia"]))
+        if quiere_cambiar:
             self.estado = "pidiendo"
-            return Respuesta("Sin problema. ¿Qué quieres cambiar? Puedes agregar o quitar platos.")
-        if palabras & SI:
+            r = self._estado_pidiendo(t, original)
+            if self.estado == "pidiendo" and self.lineas:
+                return Respuesta(r.texto.removesuffix(" ¿Algo más?") + " ¿Algo más, o confirmo así?")
+            return r
+        si = (palabras[0] in SI or t.startswith("no hay problema")) and "pero" not in palabras
+        if si:
             pedido_id = self.guardar_pedido(self.pedido())
             self.estado = "terminada"
             minutos = self.menu.tiempo_domicilio if self.modalidad == "domicilio" else self.menu.tiempo_recoger
             cuando = f"llega en unos {minutos} minutos" if self.modalidad == "domicilio" else f"estará listo en unos {minutos} minutos"
             return Respuesta(f"¡Listo! Tu pedido número {pedido_id} {cuando}. Gracias por llamar, {self.nombre}.",
                              terminada=True, pedido_id=pedido_id)
+        if palabras[0] in NO:
+            self.estado = "pidiendo"
+            return Respuesta("Sin problema. ¿Qué quieres cambiar? Puedes agregar o quitar platos.")
         return Respuesta("¿Confirmo el pedido? Responde sí o no.")
 
     # ---- ayudas ------------------------------------------------------------
@@ -211,6 +244,7 @@ class Conversacion:
             else:
                 self.lineas.append(Linea(item_id, cant))
             agregados.append(self.menu.item(item_id).con_cantidad(cant))
+            self.ultimo = item_id
         self.sin_entender = 0
         partes = []
         if agregados:
@@ -220,11 +254,51 @@ class Conversacion:
         partes.append("¿Algo más?")
         return Respuesta(" ".join(partes))
 
-    def _quitar(self, palabras: list[str], hallados) -> Respuesta:
+    def _informar(self, ids: list[str]) -> Respuesta:
+        partes, disponibles = [], []
+        for i in dict.fromkeys(ids):
+            it = self.menu.item(i)
+            if self.menu.esta_disponible(i):
+                partes.append(f"{it.nombre} cuesta {self.menu.precio(it.precio)}")
+                disponibles.append(i)
+            else:
+                partes.append(f"hoy no tenemos {it.nombre[:1].lower()}{it.nombre[1:]}")
+        texto = ". ".join(p[:1].upper() + p[1:] for p in partes) + "."
+        if disponibles:
+            self.ofrecido = disponibles
+            return Respuesta(f"{texto} ¿Te lo anoto?")
+        return Respuesta(f"{texto} ¿Algo más?")
+
+    def _cambiar(self, palabras: list[str], items) -> Respuesta:
+        """Quita lo que se nombra antes de "mejor"/"por" y agrega lo que viene después."""
+        corte = next((i for i, p in enumerate(palabras) if p in {"mejor", "por", "cambialo", "cambiala", "cambia"}), None)
+        antes = [h for h in items if corte is None or h[0] < corte]
+        despues = [h for h in items if corte is not None and h[0] > corte]
+        en_pedido = {l.item_id for l in self.lineas}
+        quitar = [h for h in antes if h[3] in en_pedido]
+        if not quitar and palabras[0] in NO and self.ultimo and self.ultimo in en_pedido and (despues or antes):
+            # "no, mejor una pepperoni": reemplaza lo último que se anotó.
+            linea = next(l for l in self.lineas if l.item_id == self.ultimo)
+            self.lineas.remove(linea)
+            quitados = [self.menu.item(linea.item_id).con_cantidad(linea.cantidad)]
+            agregar = despues or antes
+        else:
+            quitados = self._quitar_lineas(palabras, quitar)
+            agregar = despues
+        partes = []
+        if quitados:
+            partes.append(f"Quité {self._unir(quitados)}.")
+        elif not agregar:
+            return Respuesta("Eso no estaba en tu pedido. ¿Algo más?")
+        if agregar:
+            partes.append(self._agregar([(h[3], self._cantidad(palabras, h[0]) or 1) for h in agregar]).texto
+                          .removesuffix(" ¿Algo más?"))
+        partes.append(f"Ahora llevas {self._resumen()}." if self.lineas else "Tu pedido quedó vacío.")
+        return Respuesta(" ".join(partes) + " ¿Algo más?")
+
+    def _quitar_lineas(self, palabras: list[str], hallados) -> list[str]:
         quitados = []
-        for ini, _fin, tipo, destino in hallados:
-            if tipo != "item":
-                continue
+        for ini, _fin, _tipo, destino in hallados:
             linea = next((l for l in self.lineas if l.item_id == destino), None)
             if not linea:
                 continue
@@ -235,10 +309,7 @@ class Conversacion:
                 cant = linea.cantidad
                 self.lineas.remove(linea)
             quitados.append(self.menu.item(destino).con_cantidad(cant))
-        if not quitados:
-            return Respuesta("Eso no estaba en tu pedido. ¿Algo más?")
-        resto = f" Ahora llevas {self._resumen()}." if self.lineas else " Tu pedido quedó vacío."
-        return Respuesta(f"Quité {self._unir(quitados)}.{resto} ¿Algo más?")
+        return quitados
 
     def _no_entendi(self) -> Respuesta:
         self.sin_entender += 1

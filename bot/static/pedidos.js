@@ -8,6 +8,7 @@
     return n;
   };
   let moneda = "$";
+  let firma = null;
 
   function tarjeta(p) {
     const art = el("article", "pedido");
@@ -39,6 +40,12 @@
       const r = await fetch("/api/pedidos");
       if (!r.ok) throw new Error(`Error ${r.status}`);
       const { pedidos } = await r.json();
+      $("actualizado").textContent = `Última actualización: ${new Date().toLocaleTimeString("es")}.`;
+      $("error").hidden = true;
+      const nueva = pedidos.map((p) => p.id).join(",");
+      if (nueva === firma) return; // sin cambios: no tocar el DOM ni el foco
+      firma = nueva;
+      const enfocado = document.activeElement && document.activeElement.closest("article")?.dataset.id;
       const abiertos = new Set([...document.querySelectorAll("details[open]")].map((d) => d.closest("article").dataset.id));
       $("lista").replaceChildren(...pedidos.map((p) => {
         const t = tarjeta(p);
@@ -47,8 +54,7 @@
         return t;
       }));
       $("vacio").hidden = pedidos.length > 0;
-      $("error").hidden = true;
-      $("actualizado").textContent = `Última actualización: ${new Date().toLocaleTimeString("es")}.`;
+      if (enfocado) document.querySelector(`article[data-id="${CSS.escape(enfocado)}"] summary`)?.focus();
     } catch (e) {
       $("error").textContent = `No se pudieron cargar los pedidos (${e.message}). Revisa que el servidor siga encendido.`;
       $("error").hidden = false;

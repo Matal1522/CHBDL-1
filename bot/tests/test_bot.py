@@ -131,6 +131,77 @@ class ConversacionTest(unittest.TestCase):
         conv, _ = nueva()
         self.assertIn("no te escuché", decir(conv, "   ").texto)
 
+    # ---- casos de la revisión independiente ----
+    def test_no_quiero_nada_mas_cierra_el_pedido(self):
+        conv, _ = nueva()
+        r = decir(conv, "dos limonadas", "no quiero nada más")
+        self.assertFalse(r.terminada)
+        self.assertEqual(conv.estado, "nombre")
+
+    def test_negaciones_quitan(self):
+        conv, _ = nueva()
+        decir(conv, "dos hamburguesas clásicas", "no quiero la hamburguesa clásica")
+        self.assertEqual(conv.lineas, [])
+        conv, _ = nueva()
+        decir(conv, "una pizza margarita y un agua", "sin la pizza margarita")
+        self.assertEqual([l.item_id for l in conv.lineas], ["agua"])
+
+    def test_confirmacion_con_cambio_no_guarda(self):
+        conv, pedidos = nueva()
+        decir(conv, "una pizza pepperoni y una limonada", "listo", "Ana", "paso a recoger")
+        r = decir(conv, "sí, pero quita la limonada")
+        self.assertEqual(pedidos.listar(), [])
+        self.assertIn("confirmo así", r.texto)
+        r = decir(conv, "eso es todo")
+        self.assertIn("Te confirmo: 1 pizza pepperoni, en total $12.50", r.texto)
+        r = decir(conv, "sí")
+        self.assertEqual(pedidos.listar()[0]["total"], 12.5)
+
+    def test_confirmacion_no_hay_problema_es_si_y_si_no_es_molestia_agrega(self):
+        conv, pedidos = nueva()
+        decir(conv, "un agua", "listo", "Ana", "paso a recoger")
+        decir(conv, "si no es molestia agrega una gaseosa")
+        self.assertEqual(sorted(l.item_id for l in conv.lineas), ["agua", "gaseosa"])
+        decir(conv, "nada más")
+        self.assertTrue(decir(conv, "no hay problema").terminada)
+        self.assertEqual(pedidos.listar()[0]["total"], 3.5)
+
+    def test_pregunta_de_precio_no_anota(self):
+        conv, _ = nueva()
+        r = decir(conv, "cuánto cuesta la pizza pepperoni")
+        self.assertIn("$12.50", r.texto)
+        self.assertEqual(conv.lineas, [])
+        decir(conv, "sí")
+        self.assertEqual([l.item_id for l in conv.lineas], ["pizza-pepperoni"])
+
+    def test_aclaracion_con_varios_platos(self):
+        conv, _ = nueva()
+        decir(conv, "dos hamburguesas", "una bbq y una clásica")
+        self.assertEqual({l.item_id: l.cantidad for l in conv.lineas},
+                         {"hamburguesa-bbq": 1, "hamburguesa-clasica": 1})
+        conv, _ = nueva()
+        decir(conv, "una hamburguesa", "la bbq y dos limonadas")
+        self.assertEqual({l.item_id: l.cantidad for l in conv.lineas}, {"hamburguesa-bbq": 1, "limonada": 2})
+
+    def test_sustituciones(self):
+        conv, _ = nueva()
+        decir(conv, "una limonada", "ya no quiero la limonada, mejor una gaseosa")
+        self.assertEqual([l.item_id for l in conv.lineas], ["gaseosa"])
+        conv, _ = nueva()
+        decir(conv, "una pizza margarita", "no, mejor una pepperoni")
+        self.assertEqual([l.item_id for l in conv.lineas], ["pizza-pepperoni"])
+
+    def test_no_al_inicio_sin_mejor_no_reemplaza(self):
+        conv, _ = nueva()
+        decir(conv, "una pizza margarita", "no sé, también una limonada")
+        self.assertEqual(sorted(l.item_id for l in conv.lineas), ["limonada", "pizza-margarita"])
+
+    def test_nombre_con_palabra_de_humano(self):
+        conv, _ = nueva()
+        r = decir(conv, "un agua", "listo", "Pedro Persona")
+        self.assertFalse(r.terminada)
+        self.assertEqual(conv.nombre, "Pedro Persona")
+
 
 class ServidorTest(unittest.TestCase):
     @classmethod
@@ -172,6 +243,25 @@ class ServidorTest(unittest.TestCase):
             st, h, _ = self.pedir(ruta)
             self.assertEqual(st, 200, ruta)
             self.assertIn("default-src 'none'", h["Content-Security-Policy"])
+
+    def test_misma_llamada_en_paralelo_guarda_un_solo_pedido(self):
+        st, _, b = self.pedir("/api/llamadas", {})
+        lid = json.loads(b)["llamada_id"]
+        for frase in ["un flan", "listo", "Eva", "paso a recoger"]:
+            self.pedir(f"/api/llamadas/{lid}/mensajes", {"texto": frase})
+        antes = len(self.app.pedidos.listar())
+        hilos = [threading.Thread(target=self.app.mensaje, args=(lid, "sí")) for _ in range(8)]
+        for h in hilos:
+            h.start()
+        for h in hilos:
+            h.join()
+        self.assertEqual(len(self.app.pedidos.listar()), antes + 1)
+
+    def test_host_ajeno_rechazado(self):
+        req = urllib.request.Request(self.base + "/api/pedidos", headers={"Host": "atacante.example"})
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(req)
+        self.assertEqual(e.exception.code, 421)
 
     def test_errores(self):
         st, h, b = self.pedir("/api/llamadas/no-existe/mensajes", {"texto": "hola"})

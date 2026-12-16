@@ -30,7 +30,7 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'se
 class App:
     def __init__(self, menu: Menu, pedidos: Pedidos):
         self.menu, self.pedidos = menu, pedidos
-        self.llamadas: dict[str, tuple[float, Conversacion]] = {}
+        self.llamadas: dict[str, tuple[float, Conversacion, threading.Lock]] = {}
         self.lock = threading.Lock()
 
     def nueva_llamada(self, telefono: str = "") -> tuple[str, str]:
@@ -38,21 +38,23 @@ class App:
         lid = secrets.token_urlsafe(12)
         with self.lock:
             self._limpiar()
-            self.llamadas[lid] = (time.time(), conv)
+            self.llamadas[lid] = (time.time(), conv, threading.Lock())
         return lid, conv.saludar().texto
 
     def mensaje(self, lid: str, texto: str):
         with self.lock:
-            par = self.llamadas.get(lid)
-            if not par:
+            entrada = self.llamadas.get(lid)
+            if not entrada:
                 return None
-            self.llamadas[lid] = (time.time(), par[1])
-        r = par[1].responder(texto[:MAX_TEXTO])
-        return {"texto": r.texto, "terminada": r.terminada, "pedido_id": r.pedido_id, "estado": par[1].estado}
+            _, conv, candado = entrada
+            self.llamadas[lid] = (time.time(), conv, candado)
+        with candado:  # una frase a la vez por llamada: evita pedidos duplicados
+            r = conv.responder(texto[:MAX_TEXTO])
+            return {"texto": r.texto, "terminada": r.terminada, "pedido_id": r.pedido_id, "estado": conv.estado}
 
     def _limpiar(self) -> None:
         ahora = time.time()
-        for k in [k for k, (t, c) in self.llamadas.items() if ahora - t > CADUCA_S or c.estado == "terminada"]:
+        for k in [k for k, (t, c, _) in self.llamadas.items() if ahora - t > CADUCA_S or c.estado == "terminada"]:
             del self.llamadas[k]
         while len(self.llamadas) >= MAX_LLAMADAS:
             del self.llamadas[min(self.llamadas, key=lambda k: self.llamadas[k][0])]
@@ -61,6 +63,12 @@ class App:
 def crear_handler(app: App):
     class Handler(BaseHTTPRequestHandler):
         server_version = "chbdl-simulador"
+        timeout = 10  # un cliente lento no deja hilos colgados
+
+        def _host_valido(self) -> bool:
+            """Solo localhost: frena el DNS rebinding hacia /api/pedidos."""
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
+            return host in {"127.0.0.1", "localhost", "::1"}
 
         def log_message(self, fmt, *args):  # sin datos del cliente en consola
             pass
@@ -99,6 +107,8 @@ def crear_handler(app: App):
             return datos if isinstance(datos, dict) else None
 
         def do_GET(self):
+            if not self._host_valido():
+                return self._problema(421, "Host no permitido", "El simulador solo atiende en localhost.")
             ruta = self.path.split("?", 1)[0]
             if ruta in PAGINAS:
                 return self._enviar(200, (STATIC / PAGINAS[ruta]).read_bytes(), TIPOS[".html"])
@@ -114,6 +124,8 @@ def crear_handler(app: App):
             return self._problema(404, "No encontrado")
 
         def do_POST(self):
+            if not self._host_valido():
+                return self._problema(421, "Host no permitido", "El simulador solo atiende en localhost.")
             ruta = self.path.split("?", 1)[0]
             datos = self._leer_json()
             if datos is None:
