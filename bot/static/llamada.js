@@ -51,7 +51,7 @@
     try {
       const r = await post("/api/llamadas", { telefono: $("telefono").value.trim() });
       llamada = r.llamada_id;
-      estado.textContent = "En llamada";
+      estado.textContent = r.modo === "ia" ? "En llamada · con IA" : "En llamada · sin IA";
       activa(true);
       agregar("bot", r.texto);
     } catch (e) { mostrarError(`No se pudo iniciar la llamada. ${e.message}`); }

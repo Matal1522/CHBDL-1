@@ -13,13 +13,13 @@ generated: { by: process:abm-migration, at: 2026-09-27T23:31:11Z }
 
 ## Current state
 
-- **Phase**: M1 prototipo simulado entregado (rama claude/project-thread-elib8p)
+- **Phase**: M1 prototipo simulado + M2 modo IA entregados (rama claude/project-thread-elib8p)
 - **active_profile**: (selected during planning)
 - **Plan approved**: SÍ para M1 (prototipo por texto, elegido por el humano el 2026-12-16)
 
 ## Last completed unit
 
-- DU-2: lista de pedidos guardados (`bot/`)
+- DU-3: modo IA con Claude (`bot/ia.py`)
 
 ## Next unit
 

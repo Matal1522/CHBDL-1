@@ -19,8 +19,11 @@ Entra:
 
 No entra: telefonía real, modelo de IA, pagos, notas por plato, autenticación, inventario real.
 
+## Milestone 2: modo IA (pedido por el humano el 2026-12-16)
+
+- DU-3: Claude lleva la conversación con herramientas validadas; sin clave o si la API falla, sigue el motor de reglas (`bot/ia.py`).
+
 ## Futuro
 
 - Conectar un proveedor de telefonía (requiere credenciales del humano).
 - Interfaz de inventario (hilo aparte): sustituir la función de disponibilidad de `Menu`.
-- Comprensión con modelo de IA para frases libres.

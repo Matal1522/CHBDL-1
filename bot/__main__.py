@@ -4,6 +4,8 @@
   python3 -m bot simular guion.txt             llamada con un guion (una frase por línea)
   python3 -m bot pedidos [--json]              lista de pedidos guardados
   python3 -m bot servidor [--puerto 8000]      página web de simulación y de pedidos
+
+Añade --ia o --sin-ia antes de la orden para elegir el modo (por defecto: IA si hay ANTHROPIC_API_KEY).
 """
 from __future__ import annotations
 
@@ -12,13 +14,14 @@ import json
 import sys
 
 from .menu import Menu
-from .motor import Conversacion
+from .ia import crear_conversacion, ia_activada
 from .pedidos import Pedidos
 
 
-def _llamada(frases, telefono: str, db: str | None, eco: bool) -> int:
+def _llamada(frases, telefono: str, db: str | None, eco: bool, ia) -> int:
     pedidos = Pedidos(db)
-    conv = Conversacion(Menu.cargar(), pedidos.guardar, telefono=telefono)
+    conv = crear_conversacion(Menu.cargar(), pedidos.guardar, telefono=telefono, ia=ia)
+    print(f"(modo: {'IA' if conv.modo == 'ia' else 'reglas, sin IA'})")
     print(f"BOT: {conv.saludar().texto}")
     for frase in frases:
         frase = frase.rstrip("\n")
@@ -43,6 +46,10 @@ def _entrada():
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="python3 -m bot", description="Bot de pedidos por teléfono (simulador)")
     p.add_argument("--db", help="ruta de la base SQLite (por defecto bot/data/pedidos.db o $CHBDL_DB)")
+    modo = p.add_mutually_exclusive_group()
+    modo.add_argument("--ia", dest="ia", action="store_const", const=True,
+                      help="usar Claude (necesita pip install anthropic y una clave)")
+    modo.add_argument("--sin-ia", dest="ia", action="store_const", const=False, help="usar solo el motor de reglas")
     sub = p.add_subparsers(dest="orden", required=True)
     s = sub.add_parser("llamar", help="llamada simulada interactiva")
     s.add_argument("--telefono", default="")
@@ -57,10 +64,10 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
 
     if a.orden == "llamar":
-        return _llamada(_entrada(), a.telefono, a.db, eco=False)
+        return _llamada(_entrada(), a.telefono, a.db, eco=False, ia=a.ia)
     if a.orden == "simular":
         with open(a.guion, encoding="utf-8") as f:
-            return _llamada([l for l in f if l.strip() and not l.startswith("#")], a.telefono, a.db, eco=True)
+            return _llamada([l for l in f if l.strip() and not l.startswith("#")], a.telefono, a.db, eco=True, ia=a.ia)
     if a.orden == "pedidos":
         lista = Pedidos(a.db).listar()
         if a.json:
@@ -74,7 +81,8 @@ def main(argv=None) -> int:
         return 0
     if a.orden == "servidor":
         from .servidor import servir
-        srv = servir(a.host, a.puerto, a.db)
+        srv = servir(a.host, a.puerto, a.db, ia=a.ia)
+        print(f"Modo: {'IA (Claude)' if ia_activada(a.ia) else 'reglas, sin IA'}")
         print(f"Simulador en http://{a.host}:{a.puerto}/  ·  pedidos en http://{a.host}:{a.puerto}/pedidos  (Ctrl+C para salir)")
         try:
             srv.serve_forever()

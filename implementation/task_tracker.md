@@ -15,3 +15,4 @@ generated: { by: process:abm-migration, at: 2026-09-27T23:31:11Z }
 | FU-1 | FU | Carta de ejemplo y reconocimiento de platos | M1 prototipo simulado | done |
 | DU-1 | DU | Llamada simulada de punta a punta | M1 prototipo simulado | done |
 | DU-2 | DU | Lista de pedidos guardados | M1 prototipo simulado | done |
+| DU-3 | DU | Modo IA con Claude (herramientas sobre el mismo pedido) | M2 IA | done |

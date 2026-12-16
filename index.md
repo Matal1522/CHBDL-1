@@ -322,7 +322,7 @@ okf_version: "0.2"
 
 # bot
 
-* [Bot de pedidos por teléfono — prototipo simulado](/bot/README.md) - Cómo probar el bot de pedidos para restaurantes sin teléfono ni claves, y qué falta para una llamada real.
+* [Bot de pedidos por teléfono — prototipo simulado](/bot/README.md) - Cómo probar el bot de pedidos para restaurantes (con o sin IA), sin teléfono, y qué falta para una llamada real.
 
 # design_docs
 

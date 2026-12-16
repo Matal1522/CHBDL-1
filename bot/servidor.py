@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .menu import Menu
+from .ia import crear_conversacion
 from .motor import Conversacion
 from .pedidos import Pedidos
 
@@ -28,18 +29,20 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'se
 
 
 class App:
-    def __init__(self, menu: Menu, pedidos: Pedidos):
+    def __init__(self, menu: Menu, pedidos: Pedidos, ia: bool | None = None, cliente_ia=None):
         self.menu, self.pedidos = menu, pedidos
+        self.ia, self.cliente_ia = ia, cliente_ia
         self.llamadas: dict[str, tuple[float, Conversacion, threading.Lock]] = {}
         self.lock = threading.Lock()
 
-    def nueva_llamada(self, telefono: str = "") -> tuple[str, str]:
-        conv = Conversacion(self.menu, self.pedidos.guardar, telefono=telefono[:30])
+    def nueva_llamada(self, telefono: str = "") -> tuple[str, str, str]:
+        conv: Conversacion = crear_conversacion(self.menu, self.pedidos.guardar, telefono=telefono[:30],
+                                                ia=self.ia, cliente=self.cliente_ia)
         lid = secrets.token_urlsafe(12)
         with self.lock:
             self._limpiar()
             self.llamadas[lid] = (time.time(), conv, threading.Lock())
-        return lid, conv.saludar().texto
+        return lid, conv.saludar().texto, conv.modo
 
     def mensaje(self, lid: str, texto: str):
         with self.lock:
@@ -50,7 +53,8 @@ class App:
             self.llamadas[lid] = (time.time(), conv, candado)
         with candado:  # una frase a la vez por llamada: evita pedidos duplicados
             r = conv.responder(texto[:MAX_TEXTO])
-            return {"texto": r.texto, "terminada": r.terminada, "pedido_id": r.pedido_id, "estado": conv.estado}
+            return {"texto": r.texto, "terminada": r.terminada, "pedido_id": r.pedido_id, "estado": conv.estado,
+                    "modo": conv.modo}
 
     def _limpiar(self) -> None:
         ahora = time.time()
@@ -131,8 +135,8 @@ def crear_handler(app: App):
             if datos is None:
                 return self._problema(400, "Solicitud inválida", "Se espera JSON pequeño con Content-Type application/json.")
             if ruta == "/api/llamadas":
-                lid, saludo = app.nueva_llamada(str(datos.get("telefono", "")))
-                return self._json(201, {"llamada_id": lid, "texto": saludo, "terminada": False})
+                lid, saludo, modo = app.nueva_llamada(str(datos.get("telefono", "")))
+                return self._json(201, {"llamada_id": lid, "texto": saludo, "terminada": False, "modo": modo})
             partes = ruta.strip("/").split("/")
             if len(partes) == 4 and partes[:2] == ["api", "llamadas"] and partes[3] == "mensajes":
                 texto = datos.get("texto")
@@ -147,6 +151,7 @@ def crear_handler(app: App):
     return Handler
 
 
-def servir(host: str = "127.0.0.1", puerto: int = 8000, db: str | None = None) -> ThreadingHTTPServer:
-    app = App(Menu.cargar(), Pedidos(db))
+def servir(host: str = "127.0.0.1", puerto: int = 8000, db: str | None = None,
+           ia: bool | None = None) -> ThreadingHTTPServer:
+    app = App(Menu.cargar(), Pedidos(db), ia=ia)
     return ThreadingHTTPServer((host, puerto), crear_handler(app))

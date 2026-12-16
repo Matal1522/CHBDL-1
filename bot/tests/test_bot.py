@@ -206,7 +206,7 @@ class ConversacionTest(unittest.TestCase):
 class ServidorTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = App(Menu.cargar(), Pedidos(":memory:"))
+        cls.app = App(Menu.cargar(), Pedidos(":memory:"), ia=False)
         cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), crear_handler(cls.app))
         cls.base = f"http://127.0.0.1:{cls.srv.server_address[1]}"
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()

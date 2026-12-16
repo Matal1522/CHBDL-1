@@ -66,13 +66,17 @@ class Conversacion:
     ofrecido: Optional[list[str]] = None  # platos por los que preguntó el precio
     ultimo: Optional[str] = None  # último plato anotado
     transcripcion: list[tuple[str, str]] = field(default_factory=list)
+    modo = "reglas"  # "ia" en ConversacionIA
 
     # ---- API pública -------------------------------------------------------
     def saludar(self) -> Respuesta:
-        r = Respuesta(f"Hola, gracias por llamar a {self.menu.restaurante}. Soy el asistente de pedidos. "
-                      "¿Qué te gustaría pedir? Si quieres, te leo el menú.")
+        r = Respuesta(self.saludar_texto())
         self.transcripcion.append(("bot", r.texto))
         return r
+
+    def saludar_texto(self) -> str:
+        return (f"Hola, gracias por llamar a {self.menu.restaurante}. Soy el asistente de pedidos. "
+                "¿Qué te gustaría pedir? Si quieres, te leo el menú.")
 
     def responder(self, texto: str) -> Respuesta:
         self.transcripcion.append(("cliente", texto))
