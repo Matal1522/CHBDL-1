@@ -2,7 +2,7 @@
 type: State
 title: Memoria del proyecto
 description: Estado actual del ADS y punto de reanudación entre sesiones.
-tags: [proyecto, stub]
+tags: [proyecto, bot]
 status: draft
 generated: { by: process:abm-migration, at: 2026-09-27T23:31:11Z }
 ---
@@ -13,17 +13,17 @@ generated: { by: process:abm-migration, at: 2026-09-27T23:31:11Z }
 
 ## Current state
 
-- **Phase**: not started
+- **Phase**: M1 prototipo simulado + M2 modo IA entregados (rama claude/project-thread-elib8p)
 - **active_profile**: (selected during planning)
-- **Plan approved**: NO
+- **Plan approved**: SÍ para M1 (prototipo por texto, elegido por el humano el 2026-12-16)
 
 ## Last completed unit
 
-- (none)
+- DU-3: modo IA con Claude (`bot/ia.py`)
 
 ## Next unit
 
-- Run `init-project` to plan this project.
+- Conectar telefonía real cuando el humano tenga cuenta y número; ver `bot/README.md`.
 
 ## Blockers
 

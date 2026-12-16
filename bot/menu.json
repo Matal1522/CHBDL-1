@@ -1,0 +1,39 @@
+{
+  "restaurante": "La Parrilla de Prueba",
+  "moneda": "$",
+  "tiempo_recoger_min": 20,
+  "tiempo_domicilio_min": 40,
+  "categorias": [
+    {"id": "hamburguesas", "nombre": "Hamburguesas", "alias": ["hamburguesa"]},
+    {"id": "pizzas", "nombre": "Pizzas", "alias": ["pizza"]},
+    {"id": "acompanantes", "nombre": "Acompañantes", "alias": ["acompanante", "entrada"]},
+    {"id": "bebidas", "nombre": "Bebidas", "alias": ["bebida", "tomar"]},
+    {"id": "postres", "nombre": "Postres", "alias": ["postre", "dulce"]}
+  ],
+  "items": [
+    {"id": "hamburguesa-clasica", "nombre": "Hamburguesa clásica", "plural": "Hamburguesas clásicas", "categoria": "hamburguesas", "precio": 8.5, "disponible": true,
+     "alias": ["hamburguesa clasica", "clasica", "hamburguesa sencilla", "sencilla"]},
+    {"id": "hamburguesa-bbq", "nombre": "Hamburguesa BBQ", "plural": "Hamburguesas BBQ", "categoria": "hamburguesas", "precio": 9.5, "disponible": true,
+     "alias": ["hamburguesa bbq", "bbq", "barbacoa", "hamburguesa barbacoa"]},
+    {"id": "hamburguesa-vegetariana", "nombre": "Hamburguesa vegetariana", "plural": "Hamburguesas vegetarianas", "categoria": "hamburguesas", "precio": 9.0, "disponible": true,
+     "alias": ["hamburguesa vegetariana", "vegetariana", "veggie"]},
+    {"id": "pizza-margarita", "nombre": "Pizza margarita", "plural": "Pizzas margarita", "categoria": "pizzas", "precio": 11.0, "disponible": true,
+     "alias": ["pizza margarita", "margarita", "pizza de queso"]},
+    {"id": "pizza-pepperoni", "nombre": "Pizza pepperoni", "plural": "Pizzas pepperoni", "categoria": "pizzas", "precio": 12.5, "disponible": true,
+     "alias": ["pizza pepperoni", "pepperoni", "peperoni", "pizza de pepperoni"]},
+    {"id": "papas-fritas", "nombre": "Orden de papas fritas", "plural": "Órdenes de papas fritas", "categoria": "acompanantes", "precio": 3.5, "disponible": true,
+     "alias": ["papas fritas", "papa", "papita", "orden de papas", "orden de papas fritas"]},
+    {"id": "ensalada-cesar", "nombre": "Ensalada César", "plural": "Ensaladas César", "categoria": "acompanantes", "precio": 7.0, "disponible": true,
+     "alias": ["ensalada cesar", "ensalada"]},
+    {"id": "limonada", "nombre": "Limonada natural", "plural": "Limonadas naturales", "categoria": "bebidas", "precio": 2.5, "disponible": true,
+     "alias": ["limonada", "limonada natural"]},
+    {"id": "gaseosa", "nombre": "Gaseosa", "plural": "Gaseosas", "categoria": "bebidas", "precio": 2.0, "disponible": true,
+     "alias": ["gaseosa", "refresco", "soda", "coca cola", "coca"]},
+    {"id": "agua", "nombre": "Agua", "plural": "Aguas", "categoria": "bebidas", "precio": 1.5, "disponible": true,
+     "alias": ["agua", "botella de agua"]},
+    {"id": "flan", "nombre": "Flan de la casa", "plural": "Flanes de la casa", "categoria": "postres", "precio": 3.0, "disponible": true,
+     "alias": ["flan"]},
+    {"id": "brownie", "nombre": "Brownie con helado", "plural": "Brownies con helado", "categoria": "postres", "precio": 3.5, "disponible": false,
+     "alias": ["brownie", "brownie con helado"]}
+  ]
+}
