@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de llamada · Bot de pedidos</title>
+<link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+<header class="barra">
+  <h1>Simulador de llamada</h1>
+  <nav><a href="/" aria-current="page">Llamada</a> <a href="/pedidos">Pedidos</a></nav>
+</header>
+<main class="contenedor">
+  <section class="panel" aria-labelledby="titulo-llamada">
+    <div class="cabecera">
+      <h2 id="titulo-llamada">Llamada de prueba</h2>
+      <p id="estado" class="estado" role="status">Sin llamada</p>
+    </div>
+    <div class="controles">
+      <label for="telefono">Número de quien llama (opcional)</label>
+      <input id="telefono" type="tel" inputmode="tel" autocomplete="off" maxlength="30" placeholder="555 000 1234">
+      <button id="llamar" type="button" class="primario">Llamar</button>
+      <button id="colgar" type="button" disabled>Colgar</button>
+      <label class="check"><input id="voz" type="checkbox"> Leer en voz alta las respuestas</label>
+    </div>
+    <ol id="chat" class="chat" aria-live="polite" aria-label="Conversación"></ol>
+    <form id="form" class="entrada">
+      <label for="texto" class="oculto">Lo que dices</label>
+      <input id="texto" autocomplete="off" maxlength="500" placeholder="Escribe lo que dirías" disabled>
+      <button id="microfono" type="button" hidden aria-label="Hablar por micrófono">🎤</button>
+      <button id="enviar" type="submit" class="primario" disabled>Decir</button>
+    </form>
+    <p class="ayuda">Prueba: «¿qué tienen?», «dos hamburguesas clásicas y una limonada», «quita la limonada», «eso es todo».</p>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+</main>
+<script src="/static/llamada.js"></script>
+</body>
+</html>

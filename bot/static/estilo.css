@@ -1,0 +1,49 @@
+:root {
+  --fondo: #f6f5f2; --superficie: #ffffff; --texto: #1d1c1a; --suave: #5b5852; --borde: #dedad3;
+  --acento: #0b6e4f; --acento-texto: #ffffff; --bot: #eef4f1; --cliente: #e9eef8; --error: #a4161a;
+  --radio: 10px; font-size: 16px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--fondo); color: var(--texto); line-height: 1.5; }
+.barra { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; padding: 12px 24px; background: var(--superficie); border-bottom: 1px solid var(--borde); }
+.barra h1 { font-size: 1.125rem; margin: 0; }
+.barra nav { display: flex; gap: 16px; }
+.barra a { color: var(--suave); text-decoration: none; padding: 6px 2px; }
+.barra a[aria-current="page"] { color: var(--texto); font-weight: 600; border-bottom: 2px solid var(--acento); }
+.contenedor { max-width: 760px; margin: 24px auto; padding: 0 16px; }
+.panel, .pedido { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 20px; }
+.cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cabecera h2 { margin: 0; font-size: 1.125rem; }
+.estado { margin: 0; color: var(--suave); font-size: .875rem; }
+.controles { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 16px 0; }
+.controles label[for="telefono"] { width: 100%; font-size: .875rem; color: var(--suave); }
+.controles input[type="tel"] { flex: 1 1 180px; }
+.check { font-size: .875rem; color: var(--suave); display: flex; gap: 6px; align-items: center; }
+input:not([type="checkbox"]) { font: inherit; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 8px; min-height: 44px; }
+button { font: inherit; padding: 10px 16px; min-height: 44px; border-radius: 8px; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); cursor: pointer; }
+button.primario { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
+.chat { list-style: none; margin: 0; padding: 12px; min-height: 240px; max-height: 55vh; overflow-y: auto; background: var(--fondo); border-radius: 8px; display: flex; flex-direction: column; gap: 8px; }
+.chat li { max-width: 85%; padding: 8px 12px; border-radius: 10px; }
+.chat li p { margin: 0; }
+.chat .bot { background: var(--bot); align-self: flex-start; }
+.chat .cliente { background: var(--cliente); align-self: flex-end; }
+.quien { display: block; font-size: .75rem; font-weight: 600; color: var(--suave); }
+.chat.compacto { min-height: 0; max-height: none; margin-top: 8px; }
+.entrada { display: flex; gap: 8px; margin-top: 12px; }
+.entrada input { flex: 1; min-width: 0; }
+.ayuda { color: var(--suave); font-size: .875rem; }
+.error { color: var(--error); font-weight: 600; }
+.vacio { padding: 24px; text-align: center; background: var(--superficie); border: 1px dashed var(--borde); border-radius: var(--radio); }
+.lista { display: flex; flex-direction: column; gap: 16px; }
+.pedido h2 { font-size: 1rem; }
+.meta { margin: 4px 0; color: var(--suave); font-size: .875rem; }
+.lineas { margin: 12px 0; padding-left: 20px; }
+.total { font-weight: 700; margin: 0 0 8px; }
+.etiqueta { font-size: .75rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: #e7e4dc; }
+.etiqueta.domicilio { background: #fdebc8; color: #6b4300; }
+.etiqueta.recoger { background: #d9efe5; color: #0b4d38; }
+summary { cursor: pointer; color: var(--acento); font-size: .875rem; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.chat:empty::before { content: "Pulsa «Llamar» para empezar la llamada de prueba."; margin: auto; color: var(--suave); text-align: center; }

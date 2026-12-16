@@ -320,6 +320,10 @@ okf_version: "0.2"
 
 * [adapters/ — generador de adaptadores por herramienta](/adapters/README.md) - Cómo abm sync genera, desde fuentes neutrales, lo que cada herramienta de IA necesita leer; plantillas turbo.
 
+# bot
+
+* [Bot de pedidos por teléfono — prototipo simulado](/bot/README.md) - Cómo probar el bot de pedidos para restaurantes sin teléfono ni claves, y qué falta para una llamada real.
+
 # design_docs
 
 * [design_docs/](/design_docs/README.md) - Documentos de diseño que exige el perfil activo, con su nivel de detalle.
@@ -334,4 +338,4 @@ okf_version: "0.2"
 * [Preguntas](/planning/questions.md) - Preguntas de planificación: bloqueantes y supuestos encolados.
 * [Requisitos](/planning/requirements.md) - Requisitos funcionales y no funcionales, cada uno explícito, implícito o supuesto.
 * [Riesgos](/planning/risks.md) - Riesgos con probabilidad, impacto y mitigación.
-* [Alcance](/planning/scope.md) - Qué entra, qué no entra y qué queda para el futuro.
+* [Alcance](/planning/scope.md) - Qué entra, qué no entra y qué queda para el futuro en el bot de pedidos por teléfono.

@@ -1,0 +1,7 @@
+# Llamada de ejemplo: pedido a domicilio
+Hola, quiero una pizza pepperoni y 2 coca colas
+nada más
+Carlos
+me lo envían a domicilio
+Calle 45 número 12-30, apartamento 301
+sí, confirmo

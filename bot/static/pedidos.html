@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos · Bot de pedidos</title>
+<link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+<header class="barra">
+  <h1>Pedidos recibidos</h1>
+  <nav><a href="/">Llamada</a> <a href="/pedidos" aria-current="page">Pedidos</a></nav>
+</header>
+<main class="contenedor">
+  <p class="ayuda">Se actualiza sola cada 5 segundos. <span id="actualizado"></span></p>
+  <p id="error" class="error" role="alert" hidden></p>
+  <p id="vacio" class="vacio" hidden>Todavía no hay pedidos. Haz una <a href="/">llamada de prueba</a> y confirma un pedido.</p>
+  <div id="lista" class="lista"></div>
+</main>
+<script src="/static/pedidos.js"></script>
+</body>
+</html>

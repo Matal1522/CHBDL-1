@@ -1,0 +1,12 @@
+# Llamada de ejemplo: pedido para recoger
+¿Qué tienen?
+Quiero dos hamburguesas clásicas y unas papas fritas
+y una hamburguesa
+la de barbacoa
+¿tienen brownie?
+dos limonadas
+quita una limonada
+no, eso es todo
+Me llamo ana pérez
+paso a recogerlo
+sí
