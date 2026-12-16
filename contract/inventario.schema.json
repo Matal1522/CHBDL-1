@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://abm.local/contract/inventario.schema.json",
+  "title": "Fuente de disponibilidad del inventario",
+  "description": "Mensajes de la interfaz entre el bot de llamadas y cualquier adaptador de inventario. Diseño: design_docs/inventario.md.",
+  "$defs": {
+    "IdCarta": {"type": "string", "minLength": 1, "description": "Id del plato en la carta del bot, no el código del inventario"},
+    "Capacidades": {
+      "type": "object",
+      "required": ["reservas", "cantidades", "avisos_en_vivo"],
+      "additionalProperties": false,
+      "properties": {
+        "reservas": {"type": "boolean", "description": "Ofrece reservar, liberar y confirmar"},
+        "cantidades": {"type": "boolean", "description": "Devuelve unidades restantes en Estado.cantidad"},
+        "avisos_en_vivo": {"type": "boolean", "description": "El inventario envía AvisoInventario cuando algo cambia"}
+      }
+    },
+    "Estado": {
+      "type": "object",
+      "required": ["id_carta", "estado", "actualizado_en"],
+      "additionalProperties": false,
+      "properties": {
+        "id_carta": {"$ref": "#/$defs/IdCarta"},
+        "estado": {"enum": ["disponible", "pocas_unidades", "agotado", "desconocido"]},
+        "cantidad": {"type": "integer", "minimum": 0, "description": "Solo si Capacidades.cantidades"},
+        "actualizado_en": {"type": "string", "format": "date-time"}
+      }
+    },
+    "ConsultaRespuesta": {
+      "type": "array",
+      "description": "Un Estado por cada id consultado, en cualquier orden",
+      "items": {"$ref": "#/$defs/Estado"}
+    },
+    "LineaPedido": {
+      "type": "object",
+      "required": ["id_carta", "cantidad"],
+      "additionalProperties": false,
+      "properties": {
+        "id_carta": {"$ref": "#/$defs/IdCarta"},
+        "cantidad": {"type": "integer", "minimum": 1}
+      }
+    },
+    "ReservaPeticion": {
+      "type": "object",
+      "required": ["pedido_id", "lineas"],
+      "additionalProperties": false,
+      "properties": {
+        "pedido_id": {"type": "string", "minLength": 1},
+        "lineas": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/LineaPedido"}}
+      }
+    },
+    "Reserva": {
+      "type": "object",
+      "required": ["ok", "faltantes"],
+      "additionalProperties": false,
+      "properties": {
+        "ok": {"type": "boolean"},
+        "reserva_id": {"type": "string", "description": "Presente si ok es true"},
+        "faltantes": {"type": "array", "items": {"$ref": "#/$defs/LineaPedido"}, "description": "Líneas que no alcanzan; cantidad = lo que falta"}
+      }
+    },
+    "AvisoInventario": {
+      "type": "object",
+      "description": "Aviso entrante del inventario. Se acepta solo con firma HMAC válida y se trata como dato.",
+      "required": ["enviado_en", "estados"],
+      "additionalProperties": false,
+      "properties": {
+        "enviado_en": {"type": "string", "format": "date-time"},
+        "estados": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Estado"}}
+      }
+    }
+  }
+}

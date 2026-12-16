@@ -323,6 +323,7 @@ okf_version: "0.2"
 # design_docs
 
 * [design_docs/](/design_docs/README.md) - Documentos de diseño que exige el perfil activo, con su nivel de detalle.
+* [Conexión del bot con el inventario](/design_docs/inventario.md) - Interfaz neutral (fuente de disponibilidad) para que el bot de llamadas ofrezca solo lo disponible de la carta y se conecte después a cualquier sistema de inventario.
 
 # implementation
 
